@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { db } from "@/lib/instant";
 
 export default function Home() {
@@ -9,16 +10,22 @@ export default function Home() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 dark:bg-zinc-950">
-        <p className="text-sm text-zinc-500">Connecting…</p>
+      <div className="relative flex min-h-screen flex-col items-center justify-center bg-background">
+        <div className="safe-top safe-x absolute right-0 top-0 z-10 p-4 sm:right-2 sm:top-2 sm:p-6">
+          <ThemeToggle className="max-sm:[&_button]:size-10" />
+        </div>
+        <p className="text-sm text-muted-foreground">Connecting…</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 px-6 dark:bg-zinc-950">
-        <p className="max-w-md text-center text-sm text-red-600 dark:text-red-400">
+      <div className="relative flex min-h-screen flex-col items-center justify-center bg-background px-6">
+        <div className="safe-top safe-x absolute right-0 top-0 z-10 p-4 sm:right-2 sm:top-2 sm:p-6">
+          <ThemeToggle className="max-sm:[&_button]:size-10" />
+        </div>
+        <p className="max-w-md text-center text-sm text-destructive">
           {error.message}
         </p>
       </div>
@@ -43,9 +50,12 @@ function RedirectToDashboard() {
     router.replace("/dashboard");
   }, [router]);
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 dark:bg-zinc-950">
-      <p className="text-sm text-zinc-500">Redirecting…</p>
-    </div>
+      <div className="relative flex min-h-screen flex-col items-center justify-center bg-background">
+        <div className="safe-top safe-x absolute right-0 top-0 z-10 p-4 sm:right-2 sm:top-2 sm:p-6">
+          <ThemeToggle className="max-sm:[&_button]:size-10" />
+        </div>
+        <p className="text-sm text-muted-foreground">Redirecting…</p>
+      </div>
   );
 }
 
@@ -53,16 +63,20 @@ function Login() {
   const [sentEmail, setSentEmail] = useState("");
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 px-6 py-16 dark:bg-zinc-950">
-      <div className="w-full max-w-md space-y-2 text-center">
-        <p className="text-xs font-medium uppercase tracking-widest text-zinc-400">
-          chat-app
+    <div className="safe-x relative flex min-h-screen flex-col items-center justify-center bg-background px-5 py-12 sm:px-6 sm:py-16">
+      <div className="safe-top absolute right-0 top-0 z-10 p-4 sm:right-2 sm:top-2 sm:p-6">
+        <ThemeToggle className="max-sm:[&_button]:size-10" />
+      </div>
+      <div className="w-full max-w-md space-y-3 text-center">
+        <p className="text-xs font-medium uppercase tracking-[0.25em] text-muted-foreground">
+          Books
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-          Sign up or sign in
+        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground sm:text-3xl">
+          Log in to see the books
         </h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          We use email and a one-time code—no password to remember. New emails
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Sign in to browse the catalog, open PDFs, and chat with others. We
+          use email and a one-time code—no password to remember. New emails
           create an account automatically.
         </p>
       </div>
@@ -114,12 +128,12 @@ function EmailStep({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-6 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+      className="space-y-6 rounded-2xl border border-border/80 bg-card p-6 shadow-sm sm:p-8"
     >
       <div className="space-y-2">
         <label
           htmlFor="email"
-          className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
+          className="block text-sm font-medium text-foreground"
         >
           Email
         </label>
@@ -132,13 +146,13 @@ function EmailStep({
           autoFocus
           disabled={submitting}
           placeholder="you@example.com"
-          className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-3 text-zinc-900 outline-none ring-zinc-400 placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-2 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50 dark:focus:border-zinc-500"
+          className="min-h-12 w-full rounded-xl border border-input bg-background px-4 py-3 text-base text-foreground outline-none ring-ring/40 placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30 sm:min-h-0 sm:text-sm"
         />
       </div>
       <button
         type="submit"
         disabled={submitting}
-        className="w-full rounded-xl bg-zinc-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
+        className="min-h-12 w-full rounded-xl bg-primary px-4 py-3 text-base font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60 sm:min-h-0 sm:text-sm"
       >
         {submitting ? "Sending…" : "Send code"}
       </button>
@@ -173,17 +187,18 @@ function CodeStep({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-6 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+      className="space-y-6 rounded-2xl border border-border/80 bg-card p-6 shadow-sm sm:p-8"
     >
       <div className="space-y-2">
         <label
           htmlFor="code"
-          className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
+          className="block text-sm font-medium text-foreground"
         >
           Verification code
         </label>
-        <p className="text-xs text-zinc-500">
-          We sent a code to <span className="font-medium text-zinc-700 dark:text-zinc-300">{sentEmail}</span>
+        <p className="text-xs text-muted-foreground">
+          We sent a code to{" "}
+          <span className="font-medium text-foreground">{sentEmail}</span>
         </p>
         <input
           id="code"
@@ -195,7 +210,7 @@ function CodeStep({
           autoFocus
           disabled={submitting}
           placeholder="Enter code from email"
-          className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-3 font-mono text-zinc-900 outline-none ring-zinc-400 placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-2 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50 dark:focus:border-zinc-500"
+          className="min-h-12 w-full rounded-xl border border-input bg-background px-4 py-3 font-mono text-base text-foreground outline-none ring-ring/40 placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30 sm:min-h-0 sm:text-sm"
         />
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
@@ -203,14 +218,14 @@ function CodeStep({
           type="button"
           onClick={onBack}
           disabled={submitting}
-          className="order-2 rounded-xl border border-zinc-200 px-4 py-3 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 sm:order-1"
+          className="order-2 min-h-12 rounded-xl border border-border bg-background px-4 py-3 text-sm font-medium text-foreground transition hover:bg-muted disabled:opacity-60 sm:order-1 sm:min-h-0"
         >
           Use different email
         </button>
         <button
           type="submit"
           disabled={submitting}
-          className="order-1 rounded-xl bg-zinc-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white sm:order-2 sm:min-w-[140px]"
+          className="order-1 min-h-12 rounded-xl bg-primary px-4 py-3 text-base font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60 sm:order-2 sm:min-h-0 sm:min-w-[140px] sm:text-sm"
         >
           {submitting ? "Verifying…" : "Verify"}
         </button>

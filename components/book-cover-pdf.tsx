@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { PDFDocumentProxy } from "pdfjs-dist";
+import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
+import { pdfViewerUrl } from "@/lib/pdf-viewer-url";
 
 type Props = {
   pdfUrl: string;
@@ -17,6 +18,7 @@ export function BookCoverFromPdf({ pdfUrl, title, fallback }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pdfDocRef = useRef<PDFDocumentProxy | null>(null);
+  const renderTaskRef = useRef<RenderTask | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
@@ -31,7 +33,7 @@ export function BookCoverFromPdf({ pdfUrl, title, fallback }: Props) {
         const pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
-        const proxyUrl = `/api/pdf-proxy?url=${encodeURIComponent(pdfUrl)}`;
+        const proxyUrl = pdfViewerUrl(pdfUrl);
         const task = pdfjs.getDocument({ url: proxyUrl });
         const pdf = await task.promise;
         if (cancelled) {
@@ -58,18 +60,33 @@ export function BookCoverFromPdf({ pdfUrl, title, fallback }: Props) {
           return;
         }
 
-        const cssWidth = Math.max(wrap.clientWidth, 120);
+        const cw = Math.max(wrap.clientWidth, 120);
+        let ch = wrap.clientHeight;
+        if (ch < 8) {
+          ch = Math.round((cw * 4) / 3);
+        }
+        ch = Math.max(ch, 160);
         const base = page.getViewport({ scale: 1 });
-        const scale = cssWidth / base.width;
-        const viewport = page.getViewport({ scale });
+        const coverScale = Math.max(cw / base.width, ch / base.height);
+        const viewport = page.getViewport({ scale: coverScale });
 
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
         canvas.style.width = "100%";
-        canvas.style.height = "auto";
+        canvas.style.height = "100%";
+        canvas.style.objectFit = "cover";
+        canvas.style.objectPosition = "center";
 
         const renderTask = page.render({ canvasContext: ctx, viewport });
-        await renderTask.promise;
+        renderTaskRef.current = renderTask;
+        try {
+          await renderTask.promise;
+        } catch {
+          /* cancelled */
+        }
+        if (renderTaskRef.current === renderTask) {
+          renderTaskRef.current = null;
+        }
 
         if (!cancelled) setLoading(false);
       } catch {
@@ -84,6 +101,8 @@ export function BookCoverFromPdf({ pdfUrl, title, fallback }: Props) {
 
     return () => {
       cancelled = true;
+      renderTaskRef.current?.cancel();
+      renderTaskRef.current = null;
       const d = pdfDocRef.current;
       pdfDocRef.current = null;
       if (d) void d.destroy();
@@ -97,19 +116,19 @@ export function BookCoverFromPdf({ pdfUrl, title, fallback }: Props) {
   return (
     <div
       ref={wrapRef}
-      className="relative flex h-full min-h-[180px] w-full flex-col items-center justify-center"
+      className="relative h-full min-h-0 w-full overflow-hidden bg-muted/40"
     >
       {loading ? (
         <div
-          className="absolute inset-0 bg-gradient-to-b from-zinc-100 to-zinc-200/60 dark:from-zinc-800 dark:to-zinc-900"
+          className="absolute inset-0 z-[2] bg-muted/60"
           aria-hidden
         >
-          <div className="absolute inset-0 animate-pulse bg-white/40 dark:bg-white/5" />
+          <div className="absolute inset-0 animate-pulse bg-background/50" />
         </div>
       ) : null}
       <canvas
         ref={canvasRef}
-        className="relative z-[1] max-h-full w-full object-contain"
+        className="absolute inset-0 z-[1] h-full w-full object-cover"
         aria-label={`Cover preview for ${title}`}
       />
     </div>

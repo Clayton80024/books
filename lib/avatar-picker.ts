@@ -1,0 +1,58 @@
+/** Curated emoji set for profile avatars (WhatsApp-style picker). */
+export const AVATAR_EMOJIS = [
+  "😀",
+  "😊",
+  "🙂",
+  "😎",
+  "🤓",
+  "😇",
+  "🥳",
+  "🤠",
+  "🧑‍💻",
+  "👩‍🎓",
+  "👨‍🎨",
+  "👩‍⚕️",
+  "🧑‍🔧",
+  "👨‍🚀",
+  "🦊",
+  "🐻",
+  "🐼",
+  "🦁",
+  "🐯",
+  "🐶",
+  "🐱",
+  "🦄",
+  "🌟",
+  "✨",
+  "🔥",
+  "💡",
+  "🎯",
+  "🎨",
+  "🎸",
+  "⚽",
+  "🏀",
+  "📚",
+  "✈️",
+  "🌍",
+  "🌙",
+  "☀️",
+  "🌈",
+  "🍀",
+  "🌸",
+  "🍕",
+  "☕",
+  "🎂",
+  "🎁",
+  "💼",
+  "🛠️",
+  "🎮",
+  "🎧",
+  "📷",
+] as const;
+
+export const DEFAULT_AVATAR_EMOJI = AVATAR_EMOJIS[0]!;
+
+export function isAllowedAvatarEmoji(s: string): boolean {
+  const t = s.trim();
+  return AVATAR_EMOJIS.includes(t as (typeof AVATAR_EMOJIS)[number]);
+}
