@@ -193,13 +193,16 @@ function PdfScrollBody({
       try {
         const pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
-        const task = pdfjs.getDocument({
-          url: proxyUrl,
-          httpHeaders: {
-            "Cache-Control": "no-cache",
-            Pragma: "no-cache",
-          },
+        // Load bytes with fetch (no-store) then pass data — avoids pdf.js / browser URL cache
+        // serving the wrong document when switching books in production.
+        const res = await fetch(proxyUrl, {
+          cache: "no-store",
+          credentials: "same-origin",
         });
+        if (!res.ok) throw new Error("proxy fetch failed");
+        const buf = await res.arrayBuffer();
+        if (cancelled) return;
+        const task = pdfjs.getDocument({ data: new Uint8Array(buf) });
         const doc = await task.promise;
         if (cancelled) {
           await doc.destroy();
@@ -309,6 +312,7 @@ function PdfScrollBody({
 export function PdfViewClient() {
   const searchParams = useSearchParams();
   const raw = searchParams.get("url");
+  const queryFingerprint = searchParams.toString();
 
   const { remoteUrl, parseError } = useMemo(() => {
     if (!raw?.trim()) {
@@ -326,7 +330,7 @@ export function PdfViewClient() {
     } catch {
       return { remoteUrl: null as string | null, parseError: "Invalid link." };
     }
-  }, [raw]);
+  }, [raw, queryFingerprint]);
 
   const proxyUrl = remoteUrl ? pdfViewerUrl(remoteUrl) : "";
 

@@ -3,6 +3,10 @@ import { PdfViewClient } from "./pdf-view-client";
 
 type Props = { searchParams: Promise<{ url?: string | string[] }> };
 
+/** Never cache the reader shell with a stale ?url= (fixes wrong book after navigation in prod). */
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export default async function PdfViewPage({ searchParams }: Props) {
   const sp = await searchParams;
   const raw = sp.url;
@@ -17,7 +21,7 @@ export default async function PdfViewPage({ searchParams }: Props) {
         </div>
       }
     >
-      <PdfViewClient />
+      <PdfViewClient key={urlKey || "pdf-view"} />
     </Suspense>
   );
 }

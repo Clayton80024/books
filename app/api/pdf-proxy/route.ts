@@ -70,6 +70,7 @@ export async function GET(req: NextRequest) {
 
   const upstream = await fetch(target.toString(), {
     redirect: "follow",
+    cache: "no-store",
     headers: { Accept: "application/pdf,*/*" },
   });
 
@@ -91,7 +92,8 @@ export async function GET(req: NextRequest) {
   const headers: Record<string, string> = {
     "Content-Type": "application/pdf",
     "Content-Disposition": `inline; filename="${filename}"`,
-    "Cache-Control": "public, max-age=3600, s-maxage=3600",
+    // Avoid CDN/browser serving the wrong PDF for a different ?url= on /api/pdf-proxy.
+    "Cache-Control": "private, no-store, must-revalidate",
   };
 
   return new NextResponse(buf, {
