@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import {
   ArrowLeft,
   Loader2,
@@ -21,6 +28,22 @@ import {
 import { pdfViewerUrl } from "@/lib/pdf-viewer-url";
 import { cn } from "@/lib/utils";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
+
+/** Precompute layout heights (cheap) so virtualized slots reserve space before canvas render. */
+async function computePageHeights(
+  pdf: PDFDocumentProxy,
+  maxW: number,
+): Promise<number[]> {
+  const n = pdf.numPages;
+  const tasks = Array.from({ length: n }, (_, i) =>
+    pdf.getPage(i + 1).then((page) => {
+      const base = page.getViewport({ scale: 1 });
+      const scale = maxW / base.width;
+      return page.getViewport({ scale }).height;
+    }),
+  );
+  return Promise.all(tasks);
+}
 
 function PdfPageCanvas({
   pdf,
@@ -85,6 +108,57 @@ function PdfPageCanvas({
   );
 }
 
+/** Renders a page only when near the viewport; placeholder keeps scroll height stable. */
+function VirtualPdfPageSlot({
+  pdf,
+  pageNum,
+  maxWidth,
+  placeholderHeight,
+}: {
+  pdf: PDFDocumentProxy;
+  pageNum: number;
+  maxWidth: number;
+  placeholderHeight: number;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [shouldRender, setShouldRender] = useState(false);
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShouldRender(true);
+        }
+      },
+      { root: null, rootMargin: "480px 0px", threshold: 0 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <div ref={rootRef} className="min-w-0">
+      {shouldRender ? (
+        <PdfPageCanvas
+          pdf={pdf}
+          pageNum={pageNum}
+          maxWidth={maxWidth}
+        />
+      ) : (
+        <div
+          className="mx-auto flex max-w-full items-center justify-center rounded-sm bg-muted/15 ring-1 ring-border/25"
+          style={{
+            minHeight: Math.max(placeholderHeight, 120),
+          }}
+          aria-hidden
+        />
+      )}
+    </div>
+  );
+}
+
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 2.5;
 const ZOOM_STEP = 0.1;
@@ -107,6 +181,7 @@ function PdfScrollBody({
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [maxW, setMaxW] = useState(720);
+  const [pageHeights, setPageHeights] = useState<number[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -153,7 +228,16 @@ function PdfScrollBody({
     return () => ro.disconnect();
   }, [wide]);
 
-  const pageWidth = Math.round(maxW * zoom);
+  useEffect(() => {
+    if (!pdf || maxW < 40) return;
+    let cancelled = false;
+    void computePageHeights(pdf, maxW).then((heights) => {
+      if (!cancelled) setPageHeights(heights);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pdf, maxW]);
 
   if (err) {
     return (
@@ -172,23 +256,45 @@ function PdfScrollBody({
     );
   }
 
+  if (!pageHeights || pageHeights.length !== pdf.numPages) {
+    return (
+      <div
+        ref={wrapRef}
+        className={cn(
+          "mx-auto flex w-full flex-col items-center justify-center gap-3 px-3 py-16 sm:px-4",
+          wide ? "max-w-[min(100%,80rem)]" : "max-w-4xl",
+        )}
+      >
+        <Loader2 className="size-7 animate-spin text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">Preparing pages…</p>
+      </div>
+    );
+  }
+
   const n = pdf.numPages;
   return (
     <div
       ref={wrapRef}
       className={cn(
-        "mx-auto w-full space-y-6 px-3 py-4 sm:px-4",
+        "mx-auto w-full px-3 py-4 sm:px-4",
         wide ? "max-w-[min(100%,80rem)]" : "max-w-4xl",
       )}
     >
-      {Array.from({ length: n }, (_, i) => (
-        <PdfPageCanvas
-          key={i + 1}
-          pdf={pdf}
-          pageNum={i + 1}
-          maxWidth={pageWidth}
-        />
-      ))}
+      {/* Display zoom only: fixed render width = maxW; no per-zoom pdf re-render. */}
+      <div
+        className="space-y-6 origin-top"
+        style={{ zoom } as CSSProperties}
+      >
+        {Array.from({ length: n }, (_, i) => (
+          <VirtualPdfPageSlot
+            key={i + 1}
+            pdf={pdf}
+            pageNum={i + 1}
+            maxWidth={maxW}
+            placeholderHeight={pageHeights[i] ?? 400}
+          />
+        ))}
+      </div>
     </div>
   );
 }
