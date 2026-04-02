@@ -1,9 +1,16 @@
 import { Suspense } from "react";
 import { PdfViewClient } from "./pdf-view-client";
 
-export default function PdfViewPage() {
+type Props = { searchParams: Promise<{ url?: string | string[] }> };
+
+export default async function PdfViewPage({ searchParams }: Props) {
+  const sp = await searchParams;
+  const raw = sp.url;
+  const urlKey = Array.isArray(raw) ? raw[0] ?? "" : raw ?? "";
+
   return (
     <Suspense
+      key={urlKey}
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-background">
           <p className="text-sm text-muted-foreground">Loading reader…</p>

@@ -187,12 +187,19 @@ function PdfScrollBody({
     let cancelled = false;
     setErr(null);
     setPdf(null);
+    setPageHeights(null);
 
     (async () => {
       try {
         const pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
-        const task = pdfjs.getDocument({ url: proxyUrl });
+        const task = pdfjs.getDocument({
+          url: proxyUrl,
+          httpHeaders: {
+            "Cache-Control": "no-cache",
+            Pragma: "no-cache",
+          },
+        });
         const doc = await task.promise;
         if (cancelled) {
           await doc.destroy();
@@ -287,7 +294,7 @@ function PdfScrollBody({
       >
         {Array.from({ length: n }, (_, i) => (
           <VirtualPdfPageSlot
-            key={i + 1}
+            key={`${proxyUrl}-${i + 1}`}
             pdf={pdf}
             pageNum={i + 1}
             maxWidth={maxW}
@@ -466,6 +473,7 @@ export function PdfViewClient() {
           </p>
         ) : remoteUrl ? (
           <PdfScrollBody
+            key={proxyUrl}
             proxyUrl={proxyUrl}
             wide={isFullscreen}
             zoom={zoom}
